@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "sundeconomysystem",
+  "version": "${version}",
+  "name": "SunD Economy System",
+  "description": "Sistema de economia para servidores Fabric sobre Numismatic Overhaul: un unico saldo por economia (sundeco_<tag>:<moneda>) sincronizado con el purse/inventario del jugador y expuesto como scoreboard para SunDScoreSync, comando /pay, sistema de tiendas por comando (/SunDEcoSystem open <tienda> <jugador>) y reconciliacion bidireccional con la web.",
+  "authors": ["SunD Studios"],
+  "contact": {
+    "homepage": "https://sund.es",
+    "sources": "https://github.com/IvanFreireDacoba/SunDEconomySystem"
+  },
+  "license": "Custom (SunD Studios Public License v1.0 -- ver LICENSE)",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["es.sund.economy.SunDEconomySystem"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "fabric-api": "*",
+    "minecraft": "1.20.1",
+    "numismatic-overhaul": "*",
+    "cardinal-components-base": "*",
+    "cardinal-components-entity": "*"
+  }
+}
