@@ -34,6 +34,21 @@ public final class ReconciliationService {
         ServerScoreboard scoreboard = player.getServer().getScoreboard();
         String name = player.getGameProfile().getName();
 
+        if (!EconomyManager.hasScore(scoreboard, economy, name)) {
+            // Jugador nuevo de verdad (o el mod se instalo despues de que ya
+            // existiera en el servidor): no hay "ultimo valor conocido" con
+            // el que comparar todavia, asi que no tiene sentido pasar por la
+            // logica de diff de mas abajo -- se crea el objective/score
+            // directamente con el saldo real (purse+inventario, lo que
+            // Numismatic Overhaul le haya dado de salida a ese jugador).
+            long initial = NumismaticBridge.totalBalance(player);
+            EconomyManager.setScore(scoreboard, economy, name, initial);
+            EconomyManager.setShadow(scoreboard, economy, name, initial);
+            SunDEconomySystem.LOGGER.info("[SunDEconomySystem] {} inicializado para {} ({}).",
+                    economy.objectiveName(), name, economy.format(initial));
+            return;
+        }
+
         long scoreboardValue = EconomyManager.getScore(scoreboard, economy, name);
         long lastKnown = EconomyManager.getShadow(scoreboard, economy, name);
 

@@ -57,6 +57,13 @@ offline) y en un poll periódico cada 10 segundos mientras el jugador
 está online (cubre trading/loot/drops en tiempo real, que Numismatic
 Overhaul puede generar sin pasar por este mod).
 
+**Jugador sin scoreboard todavía** (nuevo de verdad, o el mod se instaló
+después de que ya existiera en el servidor): se detecta explícitamente
+(`Scoreboard#hasPlayerScore`, no por casualidad) y se inicializa
+`sundeco_p:sunbit` directamente al saldo real que tenga en ese momento,
+sin pasar por la lógica de diff (no hay "último valor conocido" con el
+que comparar todavía).
+
 ## Cobro en cascada
 
 `cobrar(jugador, precio)` — 3 niveles estrictos, cada uno solo se toca
@@ -98,9 +105,10 @@ no en una pestaña del menú.
 /SunDEcoSystem shop create <id>
 /SunDEcoSystem shop remove <id>
 /SunDEcoSystem shop list
+/SunDEcoSystem shop edit <id>                               -- editor grafico con pestañas
 /SunDEcoSystem <id> info
 /SunDEcoSystem <id> enable|disable
-/SunDEcoSystem <id> offer add <precio> <descripcion...>   -- usa el item que tengas en la mano
+/SunDEcoSystem <id> offer add <precio> [descripcion...]    -- usa el item que tengas en la mano, descripcion opcional
 /SunDEcoSystem <id> offer remove <indice>
 /SunDEcoSystem <id> offer stock <indice> <cantidad>        -- -1 = infinito
 /SunDEcoSystem open <id> <jugador>                          -- abre el menú de compra para ese jugador
@@ -112,7 +120,29 @@ real por oferta (con su NBT real, no un marcador de color) — sin
 resourcepack ni mod de cliente. Click compra: valida solvencia, cobra,
 entrega el item (lo suelta al suelo si el inventario está lleno, nunca
 se pierde), descuenta stock si no es infinito, sincroniza el scoreboard
-en el momento y registra la transacción.
+en el momento y registra la transacción. Si una oferta no tiene
+descripción propia, se conserva el lore real del item (si tiene) en vez
+de perderlo.
+
+### Editor gráfico (`/SunDEcoSystem shop edit <id>`)
+
+Alternativa a gestionar ofertas por comando: un menú con dos "pestañas"
+(`ShopEditorMenu`) — Ofertas (lista + botón para añadir una nueva) y
+Ajustes (activar/desactivar, contadores). [LightmansCurrency](https://modrinth.com/mod/lightmans-currency)
+(Forge, mencionado como referencia) hace pestañas de verdad con
+texturas propias, pero eso exige un mod/resourcepack en el cliente —
+incompatible con que este mod sea server-side puro. Mismo concepto (un
+icono que cambia lo que se ve debajo) con items vanilla normales en vez
+de una barra lateral texturizada.
+
+Al añadir o editar una oferta (`ShopOfferEditorMenu`) el item se coloca
+en un slot real (arrastrado desde el inventario, como en un crafteo
+normal) y precio/descripción se escriben con el mismo truco que usan
+las librerías tipo "AnvilGUI" de Bukkit/Spigot desde hace años: se abre
+un yunque **100% vanilla** (`TextInputMenu`, ya trae un cuadro de texto
+real, el de renombrar) y se intercepta el texto escrito en vez de
+renombrar nada de verdad — cero mods ni resourcepacks de cliente,
+funciona con cualquier launcher/cliente vanilla.
 
 ## Historial de transacciones
 
@@ -151,6 +181,9 @@ Numismatic Overhaul solo corre en SunD Origins).
 - `shop/` — datos de tienda (`Shop`, `ShopOffer`) y persistencia JSON
   (`ShopManager`, mismo patrón que `RegionManager` de SunDProtect).
 - `gui/ShopMenu.java` — vista de compra (`ChestMenu` vanilla).
+- `gui/ShopEditorMenu.java` / `ShopOfferEditorMenu.java` / `TextInputMenu.java`
+  — editor gráfico con pestañas (`/SunDEcoSystem shop edit`), edición de
+  una oferta y el truco de yunque para texto libre.
 - `command/` — `/pay` y `/SunDEcoSystem`.
 - `transaction/TransactionLog.java` — historial de transacciones.
 

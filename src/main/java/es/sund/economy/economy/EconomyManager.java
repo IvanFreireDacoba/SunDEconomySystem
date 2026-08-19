@@ -47,6 +47,19 @@ public final class EconomyManager {
         return scoreboard.addObjective(name, ObjectiveCriteria.DUMMY, displayName, ObjectiveCriteria.RenderType.INTEGER);
     }
 
+    /**
+     * true si el jugador ya tiene una entrada real en el objective
+     * principal de esa economia -- false para un jugador que nunca ha
+     * sido visto por este mod (nuevo de verdad, o el mod se instalo
+     * despues de que el jugador ya existiera). getOrCreatePlayerScore
+     * (usado por getScore/setScore) crea la entrada sola con valor 0 en
+     * cuanto se llama, asi que esta comprobacion tiene que hacerse ANTES
+     * de leer/escribir nada -- ver ReconciliationService.reconcile().
+     */
+    public static boolean hasScore(ServerScoreboard scoreboard, Economy economy, String playerName) {
+        return scoreboard.hasPlayerScore(playerName, objective(scoreboard, economy));
+    }
+
     public static long getScore(ServerScoreboard scoreboard, Economy economy, String playerName) {
         return scoreboard.getOrCreatePlayerScore(playerName, objective(scoreboard, economy)).getScore();
     }

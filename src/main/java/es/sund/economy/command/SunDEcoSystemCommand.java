@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import es.sund.economy.gui.ShopEditorMenu;
 import es.sund.economy.gui.ShopMenu;
 import es.sund.economy.shop.Shop;
 import es.sund.economy.shop.ShopManager;
@@ -62,6 +63,9 @@ public final class SunDEcoSystemCommand {
                                         .executes(SunDEcoSystemCommand::removeShop)))
                         .then(Commands.literal("list")
                                 .executes(SunDEcoSystemCommand::listShops))
+                        .then(Commands.literal("edit")
+                                .then(Commands.argument("id", word()).suggests(SHOP_SUGGESTIONS)
+                                        .executes(SunDEcoSystemCommand::editShop)))
                         .then(Commands.argument("id", word()).suggests(SHOP_SUGGESTIONS)
                                 .then(Commands.literal("info")
                                         .executes(SunDEcoSystemCommand::shopInfo))
@@ -72,8 +76,9 @@ public final class SunDEcoSystemCommand {
                                 .then(Commands.literal("offer")
                                         .then(Commands.literal("add")
                                                 .then(Commands.argument("precio", LongArgumentType.longArg(0))
+                                                        .executes(ctx -> addOffer(ctx, null))
                                                         .then(Commands.argument("descripcion", StringArgumentType.greedyString())
-                                                                .executes(SunDEcoSystemCommand::addOffer))))
+                                                                .executes(ctx -> addOffer(ctx, getString(ctx, "descripcion"))))))
                                         .then(Commands.literal("remove")
                                                 .then(Commands.argument("indice", IntegerArgumentType.integer(0))
                                                         .executes(SunDEcoSystemCommand::removeOffer)))
@@ -162,7 +167,7 @@ public final class SunDEcoSystemCommand {
         return 1;
     }
 
-    private static int addOffer(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int addOffer(CommandContext<CommandSourceStack> ctx, String description) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         Optional<Shop> maybe = requireShop(ctx);
         if (maybe.isEmpty()) {
             return 0;
@@ -174,7 +179,8 @@ public final class SunDEcoSystemCommand {
             return 0;
         }
         long price = LongArgumentType.getLong(ctx, "precio");
-        String description = getString(ctx, "descripcion");
+        // Sin descripcion -- se conserva el lore/descripcion propia del item
+        // (si tiene) al mostrarlo en la tienda, ver ShopMenu#displayFor.
 
         Shop shop = maybe.get();
         shop.offers.add(new ShopOffer(held.copy(), description, price));
@@ -247,6 +253,30 @@ public final class SunDEcoSystemCommand {
         return 1;
     }
 
+    private static int editShop(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        String id = getString(ctx, "id");
+        Optional<Shop> maybe = ShopManager.get(id);
+        if (maybe.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("No existe una tienda llamada '" + id + "'."));
+            return 0;
+        }
+        Shop shop = maybe.get();
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        MenuProvider provider = new MenuProvider() {
+            @Override
+            public @NotNull Component getDisplayName() {
+                return Component.literal("Editar tienda: " + shop.id);
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int syncId, Inventory inv, Player p) {
+                return new ShopEditorMenu(syncId, inv, player, shop);
+            }
+        };
+        player.openMenu(provider);
+        return 1;
+    }
+
     private static Optional<Shop> requireShop(CommandContext<CommandSourceStack> ctx) {
         String id = getString(ctx, "id");
         Optional<Shop> maybe = ShopManager.get(id);
@@ -268,12 +298,14 @@ public final class SunDEcoSystemCommand {
                     "Elimina una tienda existente."),
             new HelpEntry("/SunDEcoSystem shop list",
                     "Lista todas las tiendas creadas."),
+            new HelpEntry("/SunDEcoSystem shop edit <id>",
+                    "Abre un editor con pestañas (Ofertas/Ajustes) para gestionar la tienda comodamente: añadir, editar y quitar ofertas (item real en un slot, precio y descripcion se escriben en una pantalla de yunque vanilla), activar/desactivar la tienda. Alternativa grafica a los subcomandos offer add/remove/stock de abajo."),
             new HelpEntry("/SunDEcoSystem <id> info",
                     "Muestra el estado y las ofertas de una tienda (indice, item, precio, stock, descripcion)."),
             new HelpEntry("/SunDEcoSystem <id> enable|disable",
                     "Activa o desactiva una tienda -- una tienda desactivada no deja comprar nada aunque se abra."),
-            new HelpEntry("/SunDEcoSystem <id> offer add <precio> <descripcion...>",
-                    "Añade el item que tengas en la mano como oferta nueva, con ese precio (en sunbits) y descripcion."),
+            new HelpEntry("/SunDEcoSystem <id> offer add <precio> [descripcion...]",
+                    "Añade el item que tengas en la mano como oferta nueva, con ese precio (en sunbits). La descripcion es opcional -- si no se pone, se muestra el lore propio del item (si tiene)."),
             new HelpEntry("/SunDEcoSystem <id> offer remove <indice>",
                     "Quita una oferta por su indice (ver /SunDEcoSystem <id> info)."),
             new HelpEntry("/SunDEcoSystem <id> offer stock <indice> <cantidad>",

@@ -65,6 +65,21 @@ public class ShopMenu extends ChestMenu {
         return filler;
     }
 
+    /** Lore que el propio item ya trae en su NBT (p.ej. un libro escrito o algo con lore custom), si tiene. */
+    private static List<Component> readOriginalLore(ItemStack stack) {
+        CompoundTag display = stack.getTagElement("display");
+        if (display == null || !display.contains("Lore")) {
+            return List.of();
+        }
+        ListTag loreTag = display.getList("Lore", 8); // 8 = NBT string tag id
+        List<Component> lines = new ArrayList<>();
+        for (int i = 0; i < loreTag.size(); i++) {
+            Component parsed = Component.Serializer.fromJson(loreTag.getString(i));
+            lines.add(parsed != null ? parsed : Component.literal(loreTag.getString(i)));
+        }
+        return lines;
+    }
+
     private static ItemStack displayFor(ShopOffer offer) {
         ItemStack display = offer.getItem().copy();
         if (display.isEmpty()) {
@@ -77,6 +92,15 @@ public class ShopMenu extends ChestMenu {
         if (offer.description != null && !offer.description.isBlank()) {
             lore.add(Component.literal("§7" + offer.description));
             lore.add(Component.literal(""));
+        } else {
+            // Sin descripcion propia de la oferta: se conserva el lore real
+            // del item (si tiene, p.ej. un libro escrito o algo encantado
+            // con lore propio) en vez de perderlo al reescribir el tag.
+            List<Component> originalLore = readOriginalLore(display);
+            if (!originalLore.isEmpty()) {
+                lore.addAll(originalLore);
+                lore.add(Component.literal(""));
+            }
         }
         lore.add(Component.literal("§ePrecio: §f" + EconomyManager.PRINCIPAL.format(offer.price)));
         lore.add(Component.literal(offer.isInfinite() ? "§7Stock: ilimitado" : "§7Stock: " + offer.stock));
