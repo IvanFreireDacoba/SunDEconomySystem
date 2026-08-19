@@ -27,27 +27,40 @@ import java.util.List;
 /**
  * Alta/edicion de UNA oferta -- item real en un slot interactivo (el
  * admin lo coloca/arrastra desde su inventario, igual que en un crafteo
- * normal) + botones para precio y descripcion, que abren TextInputMenu
- * (yunque vanilla, ver esa clase) para escribir texto libre sin ningun
- * mod de cliente. offerIndex = -1 significa "oferta nueva".
+ * normal), una rejilla de 2x4 botones para ajustar el precio a golpes
+ * (fila de arriba suma, fila de abajo resta, columnas 10000/1000/100/1)
+ * y un boton de descripcion que abre TextInputMenu (yunque vanilla, ver
+ * esa clase) para escribir texto libre sin ningun mod de cliente.
+ * offerIndex = -1 significa "oferta nueva".
  *
- * El estado que se esta editando (item/precio/descripcion) se pasa a
- * mano de una instancia de este menu a la siguiente en cada
- * transicion (abrir el yunque de precio, volver, etc.) -- cada
- * player.openMenu(...) crea una instancia nueva de verdad, no hay forma
- * de "reabrir la misma", asi que el estado en curso viaja por los
- * constructores en vez de vivir solo en campos de instancia.
+ * El precio se ajusta en el propio menu (sin transicion a otra pantalla,
+ * solo repinta) -- la primera version pedia el precio por texto con el
+ * mismo truco de yunque que la descripcion, pero el campo de renombrar
+ * del yunque vanilla solo se activa en el cliente si hay un item en su
+ * slot de entrada (ver TextInputMenu), y esa version no ponia ninguno,
+ * asi que no se podia escribir nada -- pedido explicito del usuario
+ * cambiarlo por botones, mas robusto y sin ese problema.
+ *
+ * El estado que se esta editando (item/descripcion) se pasa a mano de
+ * una instancia de este menu a la siguiente en la transicion al yunque
+ * de descripcion -- cada player.openMenu(...) crea una instancia nueva
+ * de verdad, no hay forma de "reabrir la misma", asi que el estado en
+ * curso viaja por los constructores en vez de vivir solo en campos de
+ * instancia.
  */
 public class ShopOfferEditorMenu extends ChestMenu {
 
-    private static final int ROWS = 3;
+    private static final int ROWS = 6;
     private static final int SIZE = ROWS * 9;
     private static final int ITEM_SLOT = 4;
-    private static final int PRICE_BUTTON = 10;
-    private static final int DESCRIPTION_BUTTON = 12;
-    private static final int SAVE_BUTTON = 14;
-    private static final int DELETE_BUTTON = 16;
-    private static final int CANCEL_BUTTON = 22;
+    private static final int PRICE_INFO_SLOT = 6;
+    private static final long[] PRICE_STEPS = {10000, 1000, 100, 1};
+    private static final int[] PRICE_ADD_SLOTS = {11, 12, 13, 14};
+    private static final int[] PRICE_SUB_SLOTS = {20, 21, 22, 23};
+    private static final int DESCRIPTION_BUTTON = 31;
+    private static final int SAVE_BUTTON = 38;
+    private static final int DELETE_BUTTON = 40;
+    private static final int CANCEL_BUTTON = 42;
 
     private final ServerPlayer player;
     private final Shop shop;
@@ -65,10 +78,10 @@ public class ShopOfferEditorMenu extends ChestMenu {
                 offerIndex >= 0 ? shop.offers.get(offerIndex).description : null);
     }
 
-    /** Reapertura tras un yunque de texto -- con el estado en curso ya capturado. */
+    /** Reapertura tras el yunque de descripcion -- con el estado en curso ya capturado. */
     public ShopOfferEditorMenu(int syncId, Inventory playerInventory, ServerPlayer player, Shop shop, int offerIndex,
                                 ItemStack stagedItem, long stagedPrice, String stagedDescription) {
-        super(MenuType.GENERIC_9x3, syncId, playerInventory, new SimpleContainer(SIZE), ROWS);
+        super(MenuType.GENERIC_9x6, syncId, playerInventory, new SimpleContainer(SIZE), ROWS);
         this.player = player;
         this.shop = shop;
         this.offerIndex = offerIndex;
@@ -78,18 +91,22 @@ public class ShopOfferEditorMenu extends ChestMenu {
         if (stagedItem != null && !stagedItem.isEmpty()) {
             display.setItem(ITEM_SLOT, stagedItem.copy());
         }
-        renderButtons();
+        render();
     }
 
-    private void renderButtons() {
+    private void render() {
         for (int i = 0; i < SIZE; i++) {
-            if (i != ITEM_SLOT && i != PRICE_BUTTON && i != DESCRIPTION_BUTTON && i != SAVE_BUTTON
-                    && i != DELETE_BUTTON && i != CANCEL_BUTTON) {
+            if (i != ITEM_SLOT) {
                 display.setItem(i, filler());
             }
         }
-        display.setItem(PRICE_BUTTON, button(Items.PAPER, "§ePrecio: §f" + EconomyManager.PRINCIPAL.format(price),
-                List.of("§8Click para escribir un precio nuevo")));
+        display.setItem(PRICE_INFO_SLOT, button(Items.PAPER, "§ePrecio: §f" + EconomyManager.PRINCIPAL.format(price), List.of()));
+        for (int i = 0; i < PRICE_STEPS.length; i++) {
+            display.setItem(PRICE_ADD_SLOTS[i], button(Items.LIME_STAINED_GLASS_PANE,
+                    "§a+" + PRICE_STEPS[i], List.of("§8Click para sumar " + PRICE_STEPS[i] + " al precio")));
+            display.setItem(PRICE_SUB_SLOTS[i], button(Items.RED_STAINED_GLASS_PANE,
+                    "§c-" + PRICE_STEPS[i], List.of("§8Click para restar " + PRICE_STEPS[i] + " al precio")));
+        }
         display.setItem(DESCRIPTION_BUTTON, button(Items.WRITABLE_BOOK, "§eDescripcion",
                 List.of(description != null && !description.isBlank() ? "§f" + description
                                 : "§7(vacia -- se usara el lore del propio item, si tiene)",
@@ -128,9 +145,19 @@ public class ShopOfferEditorMenu extends ChestMenu {
             super.clicked(slotId, button, clickType, p);
             return;
         }
-        if (slotId == PRICE_BUTTON) {
-            openPriceInput();
-        } else if (slotId == DESCRIPTION_BUTTON) {
+        for (int i = 0; i < PRICE_STEPS.length; i++) {
+            if (slotId == PRICE_ADD_SLOTS[i]) {
+                price += PRICE_STEPS[i];
+                render();
+                return;
+            }
+            if (slotId == PRICE_SUB_SLOTS[i]) {
+                price = Math.max(0, price - PRICE_STEPS[i]);
+                render();
+                return;
+            }
+        }
+        if (slotId == DESCRIPTION_BUTTON) {
             openDescriptionInput();
         } else if (slotId == SAVE_BUTTON) {
             save();
@@ -146,23 +173,6 @@ public class ShopOfferEditorMenu extends ChestMenu {
         ItemStack current = display.getItem(ITEM_SLOT).copy();
         display.setItem(ITEM_SLOT, ItemStack.EMPTY);
         return current;
-    }
-
-    private void openPriceInput() {
-        ItemStack staged = captureAndClearItemSlot();
-        player.openMenu(anvilProvider((pl, text) -> {
-            long parsed;
-            try {
-                parsed = Long.parseLong(text.trim());
-                if (parsed < 0) {
-                    throw new NumberFormatException();
-                }
-            } catch (NumberFormatException e) {
-                pl.sendSystemMessage(Component.literal("§cPrecio invalido -- tiene que ser un numero entero, 0 o mayor."));
-                parsed = price;
-            }
-            reopen(pl, staged, parsed, description);
-        }));
     }
 
     private void openDescriptionInput() {

@@ -137,12 +137,20 @@ de una barra lateral texturizada.
 
 Al añadir o editar una oferta (`ShopOfferEditorMenu`) el item se coloca
 en un slot real (arrastrado desde el inventario, como en un crafteo
-normal) y precio/descripción se escriben con el mismo truco que usan
-las librerías tipo "AnvilGUI" de Bukkit/Spigot desde hace años: se abre
-un yunque **100% vanilla** (`TextInputMenu`, ya trae un cuadro de texto
-real, el de renombrar) y se intercepta el texto escrito en vez de
-renombrar nada de verdad — cero mods ni resourcepacks de cliente,
-funciona con cualquier launcher/cliente vanilla.
+normal). El precio se ajusta con una rejilla de 8 botones (2 filas x 4
+columnas): fila de arriba suma (cristal verde), fila de abajo resta
+(cristal rojo), columnas 10000/1000/100/1 — cada click repinta el precio
+mostrado al momento, sin salir del menú. La descripción se escribe con
+el mismo truco que usan las librerías tipo "AnvilGUI" de Bukkit/Spigot
+desde hace años: se abre un yunque **100% vanilla** (`TextInputMenu`, ya
+trae un cuadro de texto real, el de renombrar) y se intercepta el texto
+escrito en vez de renombrar nada de verdad — cero mods ni resourcepacks
+de cliente, funciona con cualquier launcher/cliente vanilla. (El precio
+usaba el mismo truco al principio, pero el cliente vanilla solo activa
+ese cuadro de texto si el yunque tiene algún item en el slot de entrada
+— la primera versión lo dejaba vacío y no se podía escribir nada; de
+paso que se cambió el precio a botones, se corrigió también para la
+descripción poniendo un item de relleno sin significado propio.)
 
 ## Historial de transacciones
 
