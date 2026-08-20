@@ -13,17 +13,22 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
-/** /pay <jugador> <cantidad> -- pago directo entre jugadores, ver diseño (SunDEconomySystem.md). */
+/** /pay | /pagar <jugador> <cantidad> -- pago directo entre jugadores, ver diseño (SunDEconomySystem.md). */
 public final class PayCommand {
 
     private PayCommand() {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("pay")
+        dispatcher.register(build("pay"));
+        dispatcher.register(build("pagar"));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> build(String literal) {
+        return Commands.literal(literal)
                 .then(Commands.argument("jugador", EntityArgument.player())
                         .then(Commands.argument("cantidad", LongArgumentType.longArg(1))
-                                .executes(PayCommand::pay))));
+                                .executes(PayCommand::pay)));
     }
 
     private static int pay(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

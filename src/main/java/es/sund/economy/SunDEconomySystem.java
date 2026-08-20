@@ -1,5 +1,6 @@
 package es.sund.economy;
 
+import es.sund.economy.command.DineroCommand;
 import es.sund.economy.command.PayCommand;
 import es.sund.economy.command.SunDEcoSystemCommand;
 import es.sund.economy.economy.ReconciliationService;
@@ -33,6 +34,7 @@ public class SunDEconomySystem implements ModInitializer {
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             PayCommand.register(dispatcher);
+            DineroCommand.register(dispatcher);
             SunDEcoSystemCommand.register(dispatcher);
         });
 

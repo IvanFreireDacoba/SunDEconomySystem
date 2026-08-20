@@ -85,11 +85,19 @@ aborta entera (el purse usa su propio sistema de transacciones
 
 ## Comandos
 
-### `/pay <jugador> <cantidad>`
+### `/pay <jugador> <cantidad>` (alias `/pagar`)
 
 Sin permiso de operador — cualquier jugador puede pagar a otro. Cobra al
 emisor con la cascada de arriba, abona al receptor directamente al
-purse (nunca genera monedas físicas).
+purse (nunca genera monedas físicas). Mismo comando, dos nombres (`pay`
+en inglés por costumbre de otros mods de economía, `pagar` para que
+encaje con el resto de comandos en español).
+
+### `/dinero`
+
+Sin permiso de operador. El jugador consulta su propio saldo real
+(`NumismaticBridge.totalBalance`, la misma fuente que usa el scoreboard
+`sundeco_p:sunbit`) — no acepta jugador objetivo, solo el tuyo propio.
 
 ### `/SunDEcoSystem` (requiere operador, nivel 2)
 
@@ -163,6 +171,34 @@ en vez de devolverla (devolverla duplicaría el item de la tienda).
 `TextInputMenu` (el yunque) también reabre el editor con el estado tal
 cual estaba si se cierra sin pulsar Enter, en vez de perder el item que
 había quedado en tránsito hacia la descripción.
+
+## Saldo en el diálogo de un NPC (banquero)
+
+Este mod no tiene ni necesita un "placeholder" propio de texto — no hay
+PlaceholderAPI en el modpack (`SunDOrigins/modpack.json` real,
+confirmado) y CustomNPCs Unofficial tampoco expone uno para scoreboards.
+Lo que sí hay, y ya es lo que usan las tiendas (ver arriba, "accion 'run
+command'"), es que un botón/línea de diálogo del NPC puede ejecutar un
+comando de servidor. Ese comando puede ser un `/tellraw` 100% vanilla
+con un componente `score` — el saldo se resuelve solo, en vivo, sin
+tocar código de este mod para nada:
+
+```
+/tellraw @p {"text":"Tienes ","color":"yellow","extra":[{"score":{"name":"@p","objective":"sundeco_p:sunbit"}},{"text":" SunBits","color":"yellow"}]}
+```
+
+`@p` en el comando resuelve al jugador más cercano al NPC en el momento
+de ejecutarse (el que está interactuando, si está pegado al NPC) —
+mismo mecanismo que usa `CustomNpcs.cfg` en su propio
+`DefaultInteractLine=Hello @p`. El objective es siempre
+`sundeco_p:sunbit` (`EconomyManager.PRINCIPAL.objectiveName()`), la
+misma fuente que ya mantiene sincronizada `ReconciliationService` en
+todo momento — no puede quedar desfasado con lo que de verdad tiene el
+jugador.
+
+Alternativa más simple si el banquero no necesita decir la cifra dentro
+de su propia frase: que la línea de diálogo simplemente le diga al
+jugador que escriba `/dinero`.
 
 ## Historial de transacciones
 
