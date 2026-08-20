@@ -30,6 +30,9 @@ public class TextInputMenu extends AnvilMenu {
 
     public interface Callback {
         void onSubmit(ServerPlayer player, String text);
+
+        /** Se cerro sin pulsar Enter (Escape, tecla de inventario...) -- nunca perder lo que se estaba editando. */
+        default void onCancel(ServerPlayer player) {}
     }
 
     private final ServerPlayer player;
@@ -55,6 +58,15 @@ public class TextInputMenu extends AnvilMenu {
     @Override
     public void createResult() {
         // No-op: nunca hay nada real que combinar/tomar en este "yunque".
+    }
+
+    @Override
+    public void removed(Player p) {
+        super.removed(p);
+        if (!submitted) {
+            submitted = true;
+            callback.onCancel(player);
+        }
     }
 
     @Override

@@ -152,6 +152,18 @@ ese cuadro de texto si el yunque tiene algún item en el slot de entrada
 paso que se cambió el precio a botones, se corrigió también para la
 descripción poniendo un item de relleno sin significado propio.)
 
+El item que se está subiendo a la venta nunca se pierde ni se duplica,
+en ningún punto del flujo (colocado en su slot, cancelado, cerrado con
+Escape a mitad de escribir la descripción...): si se cierra sin guardar
+se devuelve al inventario del admin, pero **solo** si la oferta es
+nueva (`offerIndex == -1`) — al editar una oferta ya existente el item
+del slot es una copia de trabajo de lo que ya está en venta, no algo
+que el admin haya puesto ahí, así que cancelar simplemente la descarta
+en vez de devolverla (devolverla duplicaría el item de la tienda).
+`TextInputMenu` (el yunque) también reabre el editor con el estado tal
+cual estaba si se cierra sin pulsar Enter, en vez de perder el item que
+había quedado en tránsito hacia la descripción.
+
 ## Historial de transacciones
 
 Cada compra en tienda y cada `/pay` se registra en

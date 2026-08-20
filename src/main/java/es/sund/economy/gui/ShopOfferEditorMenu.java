@@ -177,8 +177,17 @@ public class ShopOfferEditorMenu extends ChestMenu {
 
     private void openDescriptionInput() {
         ItemStack staged = captureAndClearItemSlot();
-        player.openMenu(anvilProvider((pl, text) ->
-                reopen(pl, staged, price, text.isBlank() ? null : text)));
+        player.openMenu(anvilProvider(new TextInputMenu.Callback() {
+            @Override
+            public void onSubmit(ServerPlayer pl, String text) {
+                reopen(pl, staged, price, text.isBlank() ? null : text);
+            }
+
+            @Override
+            public void onCancel(ServerPlayer pl) {
+                reopen(pl, staged, price, description);
+            }
+        }));
     }
 
     private MenuProvider anvilProvider(TextInputMenu.Callback callback) {
@@ -238,8 +247,29 @@ public class ShopOfferEditorMenu extends ChestMenu {
     }
 
     private void cancel() {
-        display.setItem(ITEM_SLOT, ItemStack.EMPTY);
+        returnItemToPlayer();
         openShopEditor();
+    }
+
+    /**
+     * Solo devuelve el item al jugador si venia de su propio inventario
+     * (oferta nueva, offerIndex == -1) -- si se esta editando una oferta
+     * ya existente, lo que hay en el slot es una copia de trabajo del
+     * item ya en venta, no algo que el jugador haya puesto ahi; devolverlo
+     * duplicaria el item de la tienda.
+     */
+    private void returnItemToPlayer() {
+        if (offerIndex >= 0) {
+            display.setItem(ITEM_SLOT, ItemStack.EMPTY);
+            return;
+        }
+        ItemStack item = display.getItem(ITEM_SLOT);
+        if (!item.isEmpty()) {
+            if (!player.getInventory().add(item)) {
+                player.drop(item, false);
+            }
+            display.setItem(ITEM_SLOT, ItemStack.EMPTY);
+        }
     }
 
     private void openShopEditor() {
@@ -260,18 +290,14 @@ public class ShopOfferEditorMenu extends ChestMenu {
      * Devuelve el item pendiente al inventario del jugador si el menu se
      * cierra sin pasar por guardar/cancelar/eliminar (p.ej. tecla Escape)
      * -- nunca se pierde, este contenedor es de usar y tirar, no persiste
-     * nada por si mismo.
+     * nada por si mismo. Mismo criterio que returnItemToPlayer(): solo si
+     * era una oferta nueva, para no duplicar el item de una oferta ya
+     * existente que se estaba editando.
      */
     @Override
     public void removed(Player p) {
         super.removed(p);
-        ItemStack leftover = display.getItem(ITEM_SLOT);
-        if (!leftover.isEmpty()) {
-            if (!p.getInventory().add(leftover)) {
-                p.drop(leftover, false);
-            }
-            display.setItem(ITEM_SLOT, ItemStack.EMPTY);
-        }
+        returnItemToPlayer();
     }
 
     @Override
