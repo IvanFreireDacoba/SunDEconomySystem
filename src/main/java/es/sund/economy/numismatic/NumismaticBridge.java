@@ -42,6 +42,55 @@ public final class NumismaticBridge {
         return totalBalance(player) >= precio;
     }
 
+    /** Saldo del purse (cuenta bancaria), sin contar monedas fisicas sueltas ni money bags. */
+    public static long purseValue(Player player) {
+        return purse(player).getValue();
+    }
+
+    /** Valor de las monedas/money bags FISICAS del inventario (sin tocarlas) -- para mostrarlo en el cajero. */
+    public static long inventoryCoinValue(Player player) {
+        return CurrencyHelper.getMoneyInInventory(player, false);
+    }
+
+    /**
+     * Cajero -- DEPOSITAR: retira todas las monedas/money bags fisicas del
+     * inventario y las abona al purse (cuenta). Reutiliza la propia API de
+     * Numismatic Overhaul (getMoneyInInventory con delete=true cuenta y
+     * elimina en una pasada), nunca reimplementa el recuento de monedas.
+     *
+     * @return cuanto se deposito (0 si no habia monedas fisicas).
+     */
+    public static long depositInventory(Player player) {
+        long value = CurrencyHelper.getMoneyInInventory(player, true);
+        if (value > 0) {
+            purse(player).modify(value);
+        }
+        return value;
+    }
+
+    /**
+     * Cajero -- RETIRAR: descuenta del purse (cuenta) y entrega esa
+     * cantidad como monedas fisicas al inventario (offerAsCoins, la misma
+     * via que usa Numismatic Overhaul, que deja caer al suelo lo que no
+     * quepa). Solo toca el purse -- retirar es, por definicion, sacar de la
+     * cuenta, no de lo que ya es fisico.
+     *
+     * @return true si se retiro; false si el purse no llega a cubrir la
+     * cantidad.
+     */
+    public static boolean withdrawFromPurse(Player player, long amount) {
+        if (amount <= 0) {
+            return false;
+        }
+        CurrencyComponent purse = purse(player);
+        if (purse.getValue() < amount) {
+            return false;
+        }
+        purse.modify(-amount);
+        CurrencyHelper.offerAsCoins(player, amount);
+        return true;
+    }
+
     /**
      * Abona directamente al purse -- nunca genera monedas fisicas para
      * quien recibe, tal y como pide el diseño (evita inflar el

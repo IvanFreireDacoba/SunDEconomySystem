@@ -2,8 +2,11 @@ package es.sund.economy.economy;
 
 import es.sund.economy.SunDEconomySystem;
 import es.sund.economy.numismatic.NumismaticBridge;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerScoreboard;
 import net.minecraft.server.level.ServerPlayer;
+
+import java.util.UUID;
 
 /**
  * Mantiene sundeco_p:sunbit siempre igual a purse+inventario real del
@@ -110,6 +113,48 @@ public final class ReconciliationService {
         long realTotal = NumismaticBridge.totalBalance(player);
         EconomyManager.setScore(scoreboard, economy, name, realTotal);
         EconomyManager.setShadow(scoreboard, economy, name, realTotal);
+    }
+
+    /**
+     * Abona una cantidad al dueño de una maquina expendedora (el importe de
+     * una venta), este online o no -- sin generar monedas fisicas.
+     *
+     * - Online: se abona directo al purse y se actualiza su saldo en el
+     *   mismo tick, igual que un /pay recibido.
+     * - Offline: se suma a su score de sundeco_p:sunbit SIN tocar la sombra,
+     *   dejando exactamente el mismo "cambio externo pendiente" que crearia
+     *   un ingreso desde la web -- al conectarse (o en el siguiente poll),
+     *   reconcile() ve el diff positivo y lo abona a su purse. Si el jugador
+     *   nunca tuvo score (caso muy raro: dueño que aun no habia entrado tras
+     *   instalarse el mod), se crea el score con la cantidad y la sombra a 0,
+     *   para que ese mismo diff se aplique al conectarse en vez de perderse
+     *   en la rama de "jugador nuevo".
+     */
+    public static void creditPlayer(MinecraftServer server, UUID ownerId, String ownerName, long amount) {
+        if (amount <= 0) {
+            return;
+        }
+        ServerPlayer online = ownerId != null ? server.getPlayerList().getPlayer(ownerId) : null;
+        if (online == null && ownerName != null) {
+            online = server.getPlayerList().getPlayerByName(ownerName);
+        }
+        if (online != null) {
+            NumismaticBridge.abonar(online, amount);
+            syncAfterGameChange(online);
+            return;
+        }
+        if (ownerName == null) {
+            return;
+        }
+        Economy economy = EconomyManager.PRINCIPAL;
+        ServerScoreboard scoreboard = server.getScoreboard();
+        if (EconomyManager.hasScore(scoreboard, economy, ownerName)) {
+            long current = EconomyManager.getScore(scoreboard, economy, ownerName);
+            EconomyManager.setScore(scoreboard, economy, ownerName, current + amount);
+        } else {
+            EconomyManager.setScore(scoreboard, economy, ownerName, amount);
+            EconomyManager.setShadow(scoreboard, economy, ownerName, 0);
+        }
     }
 
     private ReconciliationService() {

@@ -1,6 +1,8 @@
 package es.sund.economy;
 
+import es.sund.economy.block.ModRegistry;
 import es.sund.economy.command.DineroCommand;
+import es.sund.economy.command.NpcShopCommand;
 import es.sund.economy.command.PayCommand;
 import es.sund.economy.command.SunDEcoSystemCommand;
 import es.sund.economy.economy.ReconciliationService;
@@ -27,6 +29,8 @@ public class SunDEconomySystem implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ModRegistry.register();
+
         ServerLifecycleEvents.SERVER_STARTED.register(ShopManager::load);
         ServerLifecycleEvents.SERVER_STARTED.register(TransactionLog::load);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> ShopManager.save());
@@ -36,6 +40,7 @@ public class SunDEconomySystem implements ModInitializer {
             PayCommand.register(dispatcher);
             DineroCommand.register(dispatcher);
             SunDEcoSystemCommand.register(dispatcher);
+            NpcShopCommand.register(dispatcher);
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

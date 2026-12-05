@@ -1,0 +1,26 @@
+SunD Economy System
+Copyright (c) 2026 SunD Studios
+
+This product includes functionality adapted from:
+
+  Lightman's Currency
+  https://github.com/Lightman314/LightmansCurrency
+  Copyright (c) Lightman314
+  Licensed under the Apache License, Version 2.0.
+
+The vending machine and ATM (cashier) features of SunD Economy System are a
+clean-room re-implementation in Fabric for Minecraft 1.20.1, inspired by the
+behaviour of Lightman's Currency's self-service item traders and ATM. No
+source code from Lightman's Currency is copied; its architecture (TraderAPI,
+attachments, tax system, wallet/coin insertion, etc.) is NOT used. In SunD
+Economy System all payments are direct debits against the player's SunD
+Economy balance (Numismatic Overhaul purse + inventory), with no wallet and
+no coin insertion.
+
+Changes with respect to the original: fully rewritten against the Fabric/
+Mojang-mapped API; purchases are server-side vanilla-container GUIs; the
+balance layer is Numismatic Overhaul via SunD Economy, not Lightman's own
+money/coin system.
+
+A copy of the Apache License, Version 2.0 can be obtained at:
+  https://www.apache.org/licenses/LICENSE-2.0

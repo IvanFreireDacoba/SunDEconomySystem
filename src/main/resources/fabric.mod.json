@@ -10,7 +10,7 @@
     "sources": "https://github.com/IvanFreireDacoba/SunDEconomySystem"
   },
   "license": "Custom (SunD Studios Public License v1.0 -- ver LICENSE)",
-  "environment": "server",
+  "environment": "*",
   "entrypoints": {
     "main": ["es.sund.economy.SunDEconomySystem"]
   },

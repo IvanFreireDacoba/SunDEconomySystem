@@ -18,6 +18,15 @@ public class Shop {
     public boolean enabled = true;
     public List<ShopOffer> offers = new ArrayList<>();
 
+    /**
+     * Identificador logico del NPC (de CustomNPCs) al que se ha "asignado"
+     * esta tienda via /npcshop assign -- puro metadato persistido junto a
+     * la tienda, no crea ningun enlace con las clases de CustomNPCs (la
+     * integracion es solo por comando, ver NpcShopCommand). null = sin
+     * asignar.
+     */
+    public String npcId;
+
     public Shop() {
     }
 

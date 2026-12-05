@@ -45,4 +45,33 @@ public class ShopOffer {
     public boolean isInfinite() {
         return stock < 0;
     }
+
+    /**
+     * Serializacion a NBT -- usada por las maquinas expendedoras, que
+     * guardan sus ofertas en el block-entity (NBT del mundo) en vez de en
+     * el JSON de ShopManager. Mismo contenido que el modelo JSON (item como
+     * SNBT de texto, descripcion, precio, stock), para que una oferta sea
+     * intercambiable entre una tienda por comando y una expendedora.
+     */
+    public CompoundTag toNbt() {
+        CompoundTag tag = new CompoundTag();
+        if (itemSnbt != null) {
+            tag.putString("item", itemSnbt);
+        }
+        if (description != null) {
+            tag.putString("desc", description);
+        }
+        tag.putLong("price", price);
+        tag.putInt("stock", stock);
+        return tag;
+    }
+
+    public static ShopOffer fromNbt(CompoundTag tag) {
+        ShopOffer offer = new ShopOffer();
+        offer.itemSnbt = tag.contains("item") ? tag.getString("item") : null;
+        offer.description = tag.contains("desc") ? tag.getString("desc") : null;
+        offer.price = tag.getLong("price");
+        offer.stock = tag.contains("stock") ? tag.getInt("stock") : -1;
+        return offer;
+    }
 }
